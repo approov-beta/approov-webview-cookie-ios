@@ -1,0 +1,55 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  package:
+    name: Build and unit-test the package
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select a simulator
+        run: |
+          xcodebuild -version
+          SIM=$(xcrun simctl list devices available | grep -E "^\s+iPhone" | head -1 | sed -E 's/^ +(.*) \([0-9A-F-]+\).*/\1/')
+          echo "SIM=$SIM" >> "$GITHUB_ENV"; echo "using simulator: $SIM"
+      - name: Build for iOS Simulator
+        run: xcodebuild -scheme ApproovWebViewCookie -destination "platform=iOS Simulator,name=$SIM" build
+      - name: Unit tests
+        run: |
+          xcodebuild build-for-testing -scheme ApproovWebViewCookie -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build
+          # The SDK-layer tests load the Approov framework, which a simulator only accepts with an ad-hoc signature.
+          codesign --force --sign - build/Build/Products/Debug-iphonesimulator/Approov.framework
+          xcodebuild test-without-building -scheme ApproovWebViewCookie -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build
+  harness:
+    name: WebView harness (mock provider)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && pip3 install --break-system-packages cryptography
+      - name: Verify the binding rules and token verification
+        run: |
+          python3 Testing/Harness/backend/test_session_binding.py
+          python3 Testing/Harness/backend/test_signature.py
+          python3 Testing/Harness/backend/certificates.py
+      - run: cd Testing/HarnessApp && xcodegen generate && xcodebuild -project ApproovCookieHarness.xcodeproj -scheme ApproovCookieHarness -sdk iphonesimulator -configuration Debug -derivedDataPath build ARCHS="$(uname -m)" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build
+      - name: Exercise cookie and header binding against the HTTPS verifier
+        env:
+          HARNESS_RESULTS_DIR: ${{ runner.temp }}/webview-results
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 Testing/Harness/backend/server.py > "$RUNNER_TEMP/webview-backend.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 --cacert Testing/Harness/.runtime/ca.pem -fsS https://localhost:18843/time
+          runtime=$(xcrun simctl list -j runtimes | python3 -c 'import json,sys; print(max((r["version"] for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")), key=lambda v: tuple(map(int, v.split(".")))))')
+          modes=(mockBound mockHeader)
+          if [[ "$EVENT" = workflow_dispatch ]]; then modes+=(mock mockPersistent mockFile mockHTML mockMulti mockBoundPersistent mockHeaderRace); fi
+          python3 Testing/Harness/runner/run_ios.py "$runtime" "${modes[@]}" --loop 45
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harness-results
+          path: ${{ runner.temp }}/webview-results

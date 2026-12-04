@@ -1,0 +1,314 @@
+{
+  "approovFetchStatuses" : [
+
+  ],
+  "bindingStats" : {
+    "observerEvents" : 0,
+    "observerSilent" : false,
+    "sessionPolls" : 0
+  },
+  "mockTokensIssued" : 4,
+  "mode" : "mock",
+  "observations" : {
+    "clientSkewSeconds" : 0.012999999999999999,
+    "config" : {
+      "api" : "https:\/\/localhost:18843",
+      "binding" : "0",
+      "headerBinding" : false,
+      "hook" : "1",
+      "lifetime" : 20,
+      "loop" : 45,
+      "mode" : "mock",
+      "universal" : "0"
+    },
+    "defaultRequestCredentials" : "same-origin",
+    "href" : "https:\/\/localhost:18843\/page",
+    "loop" : {
+      "autonomousAccepted" : 43,
+      "autonomousExpired" : 0,
+      "autonomousExpiredServerClock" : 0,
+      "autonomousMinRemaining" : 4.8840000000000003,
+      "autonomousMissingCookie" : 0,
+      "autonomousPattern" : "ooooooooooooooooooooooooooooooooooooooooooo",
+      "autonomousTotal" : 43,
+      "clockSkewSeconds" : 0.012999999999999999,
+      "distinctTokens" : 4,
+      "expectedRotations" : 2,
+      "hookedAccepted" : 43,
+      "hookedExpired" : 0,
+      "hookedExpiredServerClock" : 0,
+      "hookedMinRemaining" : 4.8879999999999999,
+      "hookedStatuses" : "200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200",
+      "hookedTotal" : 43,
+      "iterations" : 43
+    },
+    "run" : "mx7uxq4pbnbj",
+    "serverTime" : 1796320652.4537101,
+    "tokenInfo" : {
+      "age" : 3.4780000000000002,
+      "alg" : "HS256",
+      "bind" : null,
+      "bindingStatus" : "no_session",
+      "bound" : false,
+      "case" : "mx7uxq4pbnbj-fetch_same_host",
+      "clientSkew" : 0.010999999999999999,
+      "cookiePresent" : true,
+      "host" : "localhost:18843",
+      "i" : null,
+      "kid" : null,
+      "mock" : true,
+      "ok" : true,
+      "port" : 18843,
+      "reason" : "accepted",
+      "remaining" : 16.521999999999998,
+      "secFetchSite" : "same-origin",
+      "signatureChecked" : true,
+      "tokenBytes" : 211,
+      "tokenHash" : "505d375e55a6",
+      "tokenStatus" : "ok"
+    },
+    "userAgent" : "Mozilla\/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit\/605.1.15 (KHTML, like Gecko) Mobile\/15E148"
+  },
+  "osVersion" : "18.6",
+  "platform" : "iOS",
+  "publisherLog" : [
+
+  ],
+  "publisherStats" : {
+    "cookieWrites" : 4,
+    "prepares" : 84,
+    "providerCalls" : 4
+  },
+  "results" : [
+    {
+      "actual" : 200,
+      "expected" : 200,
+      "name" : "fetch_same_host_accepted",
+      "passed" : true,
+      "remaining" : 16.521999999999998,
+      "tokenStatus" : "ok"
+    },
+    {
+      "actual" : 200,
+      "expected" : 200,
+      "name" : "fetch_same_site_other_port_accepted",
+      "passed" : true,
+      "tokenStatus" : "ok"
+    },
+    {
+      "actual" : 200,
+      "expected" : 200,
+      "name" : "fetch_post_json_with_preflight_accepted",
+      "passed" : true
+    },
+    {
+      "actual" : true,
+      "count" : 2,
+      "expected" : true,
+      "name" : "preflight_carried_no_cookie",
+      "passed" : true
+    },
+    {
+      "actual" : 401,
+      "expected" : 401,
+      "name" : "ordinary_options_without_token_rejected",
+      "passed" : true
+    },
+    {
+      "actual" : 200,
+      "expected" : 200,
+      "name" : "xhr_same_host_accepted",
+      "passed" : true
+    },
+    {
+      "actual" : 200,
+      "expected" : 200,
+      "name" : "xhr_same_site_other_port_accepted",
+      "passed" : true
+    },
+    {
+      "actual" : 200,
+      "expected" : 200,
+      "name" : "xhr_synchronous_accepted",
+      "passed" : true
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "img_subresource_accepted",
+      "passed" : true,
+      "status" : "ok"
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "script_subresource_accepted",
+      "passed" : true
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "iframe_document_accepted",
+      "passed" : true,
+      "status" : "ok"
+    },
+    {
+      "actual" : 200,
+      "body" : {
+        "age" : 3.8010000000000002,
+        "alg" : "HS256",
+        "bind" : null,
+        "bindingStatus" : "no_session",
+        "bound" : false,
+        "case" : "mx7uxq4pbnbj-frame-inner",
+        "clientSkew" : null,
+        "cookiePresent" : true,
+        "host" : "localhost:18843",
+        "i" : null,
+        "kid" : null,
+        "mock" : true,
+        "ok" : true,
+        "port" : 18843,
+        "reason" : "accepted",
+        "remaining" : 16.199000000000002,
+        "secFetchSite" : "same-origin",
+        "signatureChecked" : true,
+        "tokenBytes" : 211,
+        "tokenHash" : "505d375e55a6",
+        "tokenStatus" : "ok"
+      },
+      "expected" : 200,
+      "name" : "iframe_fetch_accepted",
+      "passed" : true,
+      "status" : 200
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "form_post_accepted",
+      "passed" : true,
+      "status" : "ok"
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "beacon_accepted",
+      "passed" : true,
+      "sent" : true,
+      "status" : "ok"
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "websocket_handshake_accepted",
+      "passed" : true,
+      "status" : "ok",
+      "ws" : "open"
+    },
+    {
+      "actual" : 401,
+      "expected" : 401,
+      "name" : "request_without_cookie_rejected_401",
+      "passed" : true,
+      "tokenStatus" : "missing"
+    },
+    {
+      "actual" : false,
+      "documentCookie" : "",
+      "expected" : false,
+      "name" : "token_hidden_from_document_cookie",
+      "passed" : true
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "javascript_cannot_overwrite_token_cookie",
+      "passed" : true,
+      "tokenStatus" : "ok"
+    },
+    {
+      "actual" : 401,
+      "expected" : 401,
+      "httpStatus" : 401,
+      "name" : "cookie_not_sent_cross_site",
+      "passed" : true,
+      "tokenStatus" : "missing"
+    },
+    {
+      "actual" : false,
+      "expected" : false,
+      "name" : "no_approov_header_added_by_browser",
+      "passed" : true
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "mock" : true,
+      "name" : "token_signature_or_mock_verified_or_reported",
+      "passed" : true,
+      "signatureChecked" : true
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "concurrent_burst_all_accepted",
+      "passed" : true,
+      "statuses" : [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "actual" : 0,
+      "clockSkew" : 0.012999999999999999,
+      "expected" : 0,
+      "expiredByServerClock" : 0,
+      "minRemainingDeviceClock" : 4.8879999999999999,
+      "name" : "page_requests_never_expired_token",
+      "passed" : true
+    },
+    {
+      "actual" : 0,
+      "expected" : 0,
+      "expiredByServerClock" : 0,
+      "minRemainingDeviceClock" : 4.8840000000000003,
+      "missingCookie" : 0,
+      "name" : "autonomous_requests_never_expired_token",
+      "passed" : true,
+      "total" : 43
+    },
+    {
+      "actual" : true,
+      "distinct" : 4,
+      "expected" : 2,
+      "name" : "token_rotation_observed",
+      "passed" : true
+    },
+    {
+      "accepted" : 43,
+      "actual" : true,
+      "expected" : true,
+      "name" : "page_requests_all_accepted_with_per_request_preparation",
+      "passed" : true,
+      "total" : 43
+    },
+    {
+      "actual" : true,
+      "boundaries" : 2,
+      "expected" : true,
+      "missing" : 0,
+      "name" : "autonomous_gap_bounded_backstop",
+      "passed" : true
+    }
+  ]
+}

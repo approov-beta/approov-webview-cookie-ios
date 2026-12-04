@@ -1,0 +1,58 @@
+# Cloudflare WAF custom rule, action Block: Authorization header binding without a Worker.
+# The same rule as waf-binding-rule.txt, with the session read from a request header instead of a cookie.
+#
+# Needs an API Shield JWT configuration that reads the token from the cookie __Host-Approov-Token and holds the
+# public key of the Custom JWT keyset key (approov keyset -getJWKS).
+#
+# Replace before saving:
+#   <CFG>                   the API Shield token configuration ID
+#   api.example.com, /api   the protected host and path, in lower case
+#   https://app.example.com the page origin whose cross-origin preflights are let through, and the methods it may ask for
+#   authorization           the header the session is in, in lower case, when it is not Authorization
+#   the regular expression  the shape of a value: "<scheme> <token>" for Authorization; for a header without a
+#                           scheme use "^[A-Za-z0-9._~+/-]+=*$"
+#   __Host-Approov-Token    the token cookie name, when you changed it
+# Comment lines are not part of the expression.
+#
+# Blocks a request to the protected paths (matched in lower case), other than a permitted CORS preflight, when:
+#   0. Cloudflare dropped headers because there were too many (http.request.headers.truncated), or
+#   1. there is no valid token, or
+#   2. the token cookie appears more than once, or
+#   3. the header appears more than once, or
+#   4. a non-empty header is not exactly one scheme and one token. This stops "Bearer <own token> x<bind>" and
+#      "Bearer <own token>, <bound value>": they end with a stolen bind claim, but an origin that reads only the
+#      first token would authenticate the sender's own credential. The regular expression needs the matches
+#      operator (Business and Enterprise plans; API Shield JWT validation is Enterprise only), or
+#   5. a non-empty header is present and the token's `bind` claim is missing, shorter than 8 characters, longer than
+#      half the header value, or not what the header value ends with. The value includes any "Bearer " prefix.
+# A request without the header passes with any valid token: it is anonymous to the origin.
+#
+# The origin must read the session from the same place: this header only, and its whole value.
+#
+# Testing/Harness/backend/server.py applies the same logic. Run Testing/WAF/waf-check.mjs header on your zone before
+# you rely on the rule (results of our runs: docs/evidence.md).
+
+http.host eq "api.example.com"
+and (lower(http.request.uri.path) eq "/api" or starts_with(lower(http.request.uri.path), "/api/"))
+and not (http.request.method eq "OPTIONS"
+         and len(http.request.headers["origin"]) eq 1
+         and http.request.headers["origin"][0] eq "https://app.example.com"
+         and len(http.request.headers["access-control-request-method"]) eq 1
+         and http.request.headers["access-control-request-method"][0] in {"GET" "POST" "PUT" "DELETE"})
+and (
+  http.request.headers.truncated
+  or not any(cf.api_gateway.tokens.valid[*] == "<CFG>")
+  or (has_key(http.request.cookies, "__Host-Approov-Token") and len(http.request.cookies["__Host-Approov-Token"]) > 1)
+  or (has_key(http.request.headers, "authorization") and len(http.request.headers["authorization"]) > 1)
+  or (has_key(http.request.headers, "authorization")
+      and http.request.headers["authorization"][0] ne ""
+      and not http.request.headers["authorization"][0] matches "^[A-Za-z][A-Za-z0-9!#$%&'*+.^_`|~-]* [A-Za-z0-9._~+/-]+=*$")
+  or (has_key(http.request.headers, "authorization")
+      and http.request.headers["authorization"][0] ne ""
+      and (len(coalesce(lookup_json_string(http.request.jwt.claims["<CFG>"][0], "bind"), "")) lt 8
+           or len(concat(lookup_json_string(http.request.jwt.claims["<CFG>"][0], "bind"),
+                         lookup_json_string(http.request.jwt.claims["<CFG>"][0], "bind")))
+              gt len(http.request.headers["authorization"][0])
+           or not ends_with(http.request.headers["authorization"][0],
+                            coalesce(lookup_json_string(http.request.jwt.claims["<CFG>"][0], "bind"), ""))))
+)

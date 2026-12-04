@@ -1,0 +1,127 @@
+{
+  "approovFetchStatuses" : [
+
+  ],
+  "bindingStats" : {
+    "observerEvents" : 0,
+    "observerSilent" : false,
+    "sessionPolls" : 0
+  },
+  "mockTokensIssued" : 16,
+  "mode" : "mockHeaderRace",
+  "observations" : {
+    "alternation" : {
+      "failed" : 0,
+      "failures" : [
+
+      ],
+      "jwtFetches" : 2,
+      "ms" : 355,
+      "total" : 20
+    },
+    "config" : {
+      "api" : "https:\/\/localhost:18843",
+      "binding" : "0",
+      "headerBinding" : true,
+      "hook" : "1",
+      "lifetime" : 20,
+      "loop" : 45,
+      "mode" : "mockHeaderRace",
+      "universal" : "0"
+    },
+    "crossOriginRotation" : {
+      "failed" : 0,
+      "failures" : [
+
+      ],
+      "jwtFetches" : 1,
+      "ms" : 236,
+      "total" : 20
+    },
+    "href" : "https:\/\/localhost:18843\/page",
+    "rotation" : {
+      "failed" : 0,
+      "failures" : [
+
+      ],
+      "jwtFetches" : 1,
+      "ms" : 209,
+      "total" : 20
+    },
+    "run" : "mx7v92il7qk1",
+    "slowAlternation" : {
+      "failed" : 0,
+      "failures" : [
+
+      ],
+      "jwtFetches" : 9,
+      "ms" : 2048,
+      "total" : 10
+    },
+    "userAgent" : "Mozilla\/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit\/605.1.15 (KHTML, like Gecko) Mobile\/15E148"
+  },
+  "osVersion" : "27.0",
+  "platform" : "iOS",
+  "publisherLog" : [
+
+  ],
+  "publisherStats" : {
+    "cookieWrites" : 16,
+    "prepares" : 76,
+    "providerCalls" : 16
+  },
+  "results" : [
+    {
+      "actual" : 0,
+      "expected" : 0,
+      "failed" : 0,
+      "failures" : [
+
+      ],
+      "jwtFetches" : 1,
+      "ms" : 209,
+      "name" : "rotation_no_failures",
+      "passed" : true,
+      "total" : 20
+    },
+    {
+      "actual" : 0,
+      "expected" : 0,
+      "failed" : 0,
+      "failures" : [
+
+      ],
+      "jwtFetches" : 2,
+      "ms" : 355,
+      "name" : "alternation_no_failures",
+      "passed" : true,
+      "total" : 20
+    },
+    {
+      "actual" : 0,
+      "expected" : 0,
+      "failed" : 0,
+      "failures" : [
+
+      ],
+      "jwtFetches" : 1,
+      "ms" : 236,
+      "name" : "crossOriginRotation_no_failures",
+      "passed" : true,
+      "total" : 20
+    },
+    {
+      "actual" : 0,
+      "expected" : 0,
+      "failed" : 0,
+      "failures" : [
+
+      ],
+      "jwtFetches" : 9,
+      "ms" : 2048,
+      "name" : "slowAlternation_no_failures",
+      "passed" : true,
+      "total" : 10
+    }
+  ]
+}

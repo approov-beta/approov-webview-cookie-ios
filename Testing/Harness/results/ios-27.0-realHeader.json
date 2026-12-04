@@ -1,0 +1,164 @@
+{
+  "approovFetchStatuses" : [
+    "custom-jwt success",
+    "custom-jwt success",
+    "custom-jwt success",
+    "custom-jwt success",
+    "custom-jwt success",
+    "custom-jwt success"
+  ],
+  "bindingStats" : {
+    "observerEvents" : 0,
+    "observerSilent" : false,
+    "sessionPolls" : 0
+  },
+  "mockTokensIssued" : 0,
+  "mode" : "realHeader",
+  "observations" : {
+    "config" : {
+      "api" : "https:\/\/localhost:18843",
+      "binding" : "0",
+      "headerBinding" : true,
+      "hook" : "1",
+      "lifetime" : 45,
+      "loop" : 45,
+      "mode" : "realHeader",
+      "universal" : "0"
+    },
+    "href" : "https:\/\/localhost:18843\/page",
+    "run" : "mx7uku2bsme1",
+    "userAgent" : "Mozilla\/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit\/605.1.15 (KHTML, like Gecko) Mobile\/15E148"
+  },
+  "osVersion" : "27.0",
+  "platform" : "iOS",
+  "publisherLog" : [
+
+  ],
+  "publisherStats" : {
+    "cookieWrites" : 6,
+    "prepares" : 17,
+    "providerCalls" : 6
+  },
+  "results" : [
+    {
+      "actual" : true,
+      "binding" : "no_session",
+      "expected" : true,
+      "name" : "token_present_before_first_header_request",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : true,
+      "binding" : "ok",
+      "expected" : true,
+      "name" : "first_header_bound",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : true,
+      "binding" : "no_session",
+      "expected" : true,
+      "name" : "request_without_header_keeps_the_bound_token",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : true,
+      "binding" : "ok",
+      "expected" : true,
+      "name" : "same_header_reuses_the_token",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : true,
+      "binding" : "ok",
+      "expected" : true,
+      "name" : "rotated_header_rebinds",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : true,
+      "binding" : "ok",
+      "expected" : true,
+      "name" : "xhr_post_header_bound",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : true,
+      "binding" : "ok",
+      "expected" : true,
+      "name" : "cross_origin_header_bound",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : true,
+      "count" : 2,
+      "expected" : true,
+      "name" : "cross_origin_request_was_preflighted",
+      "passed" : true
+    },
+    {
+      "actual" : 401,
+      "binding" : "unbound",
+      "expected" : 401,
+      "name" : "header_too_short_to_bind_is_rejected",
+      "passed" : true,
+      "reason" : "binding_unbound",
+      "status" : 401
+    },
+    {
+      "actual" : 200,
+      "binding" : "no_header",
+      "expected" : 200,
+      "name" : "header_route_without_the_header_is_accepted",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : true,
+      "binding" : "ok",
+      "expected" : true,
+      "name" : "request_object_header_bound",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : 401,
+      "expected" : 401,
+      "name" : "limit_synchronous_xhr_is_not_rebound",
+      "passed" : true
+    },
+    {
+      "actual" : true,
+      "binding" : "mismatch",
+      "expected" : true,
+      "name" : "frame_of_another_origin_cannot_rebind",
+      "passed" : true,
+      "status" : 401
+    },
+    {
+      "actual" : true,
+      "binding" : "ok",
+      "expected" : true,
+      "name" : "binding_unchanged_after_the_frame",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    }
+  ]
+}

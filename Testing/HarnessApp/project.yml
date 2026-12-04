@@ -1,0 +1,46 @@
+# XcodeGen spec for the harness app. Run `xcodegen generate` here, then build with xcodebuild (see Testing/README.md).
+name: ApproovCookieHarness
+options:
+  deploymentTarget:
+    iOS: '15.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    CODE_SIGN_IDENTITY: '-'          # the embedded Approov framework must be signed (ad hoc is enough for simulators)
+    TARGETED_DEVICE_FAMILY: '1'
+packages:
+  ApproovWebViewCookie:
+    path: ../..
+targets:
+  ApproovCookieHarness:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: ../Harness/web/page.html
+        buildPhase: resources
+      - path: ../Harness/web/suite.js
+        buildPhase: resources
+    dependencies:
+      - package: ApproovWebViewCookie
+        product: ApproovWebViewCookieSDK
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Approov Cookie Harness
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: HarnessScene
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).HarnessScene
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.approov.webviewcookie.harness
+        GENERATE_INFOPLIST_FILE: NO
+schemes:
+  ApproovCookieHarness:
+    build:
+      targets:
+        ApproovCookieHarness: all

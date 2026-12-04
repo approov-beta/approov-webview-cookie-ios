@@ -1,0 +1,10 @@
+<!doctype html>
+<!-- iOS header binding: a frame from an origin the publisher does not allow. It sends the bound header with another
+     value and reports the answer to its parent. The publisher's page script does not run here, so it cannot rebind. -->
+<meta charset="utf-8">
+<script>
+  const q = new URLSearchParams(location.search);
+  fetch(q.get('target'), { headers: { Authorization: q.get('value') }, credentials: 'include', cache: 'no-store' })
+    .then(r => r.json().then(b => ({ status: r.status, binding: b.bindingStatus }), () => ({ status: r.status })), e => ({ status: 0, error: String(e) }))
+    .then(result => parent.postMessage({ headerFrame: q.get('case'), result }, '*'));
+</script>
