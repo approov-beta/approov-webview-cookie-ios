@@ -118,7 +118,11 @@ await publisher.clear()           // logout or account switch: deletes the JWT a
 
 With session binding you do not need `clear()`: the publisher follows the session. A WebView released without `detach` is noticed when the next timer fires. Nothing else is needed on background or foreground.
 
-### 5. Set up your backend
+### 5. When attestation fails
+
+A device that fails attestation gets no Custom JWT, so its requests go out without the cookie and your backend rejects them. To show your own page instead of your backend's error, set `configuration.onStatus`. See [When attestation fails](docs/how-it-works.md#when-attestation-fails).
+
+### 6. Set up your backend
 
 1. Enable Custom JWTs on your Approov account and give them a key set of their own.
 2. Make your backend (or Cloudflare API Shield) read the JWT from the `__Host-Approov-Token` cookie and reject requests without a valid one.
@@ -126,7 +130,7 @@ With session binding you do not need `clear()`: the publisher follows the sessio
 
 Step by step: [Backend setup](docs/backend-setup.md).
 
-### 6. Check it works
+### 7. Check it works
 
 Load a page that calls your API. The request should carry the `__Host-Approov-Token` cookie and your backend should accept it. If it does not, see [Troubleshooting](docs/troubleshooting.md).
 

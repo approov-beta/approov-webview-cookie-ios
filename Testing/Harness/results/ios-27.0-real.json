@@ -11,7 +11,7 @@
   "mockTokensIssued" : 0,
   "mode" : "real",
   "observations" : {
-    "clientSkewSeconds" : 0.088999999999999996,
+    "clientSkewSeconds" : 0.035000000000000003,
     "config" : {
       "api" : "https:\/\/localhost:18843",
       "binding" : "0",
@@ -25,34 +25,34 @@
     "defaultRequestCredentials" : "same-origin",
     "href" : "https:\/\/localhost:18843\/page",
     "loop" : {
-      "autonomousAccepted" : 42,
+      "autonomousAccepted" : 44,
       "autonomousExpired" : 0,
       "autonomousExpiredServerClock" : 0,
-      "autonomousMinRemaining" : 11.007,
+      "autonomousMinRemaining" : 11.875,
       "autonomousMissingCookie" : 0,
-      "autonomousPattern" : "oooooooooooooooooooooooooooooooooooooooooo",
-      "autonomousTotal" : 42,
-      "clockSkewSeconds" : 0.088999999999999996,
+      "autonomousPattern" : "oooooooooooooooooooooooooooooooooooooooooooo",
+      "autonomousTotal" : 44,
+      "clockSkewSeconds" : 0.035000000000000003,
       "distinctTokens" : 2,
       "expectedRotations" : 1,
-      "hookedAccepted" : 42,
+      "hookedAccepted" : 44,
       "hookedExpired" : 0,
       "hookedExpiredServerClock" : 0,
-      "hookedMinRemaining" : 11.013999999999999,
-      "hookedStatuses" : "200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200",
-      "hookedTotal" : 42,
-      "iterations" : 42
+      "hookedMinRemaining" : 11.888,
+      "hookedStatuses" : "200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200",
+      "hookedTotal" : 44,
+      "iterations" : 44
     },
-    "run" : "mx7uhdjzlnxq",
-    "serverTime" : 1796319889.8926821,
+    "run" : "mx98pjgl481b",
+    "serverTime" : 1796404251.4159548,
     "tokenInfo" : {
-      "age" : 10.01,
+      "age" : 2.4870000000000001,
       "alg" : "ES256",
       "bind" : null,
       "bindingStatus" : "no_session",
       "bound" : false,
-      "case" : "mx7uhdjzlnxq-fetch_same_host",
-      "clientSkew" : 0.027,
+      "case" : "mx98pjgl481b-fetch_same_host",
+      "clientSkew" : 0.035999999999999997,
       "cookiePresent" : true,
       "host" : "localhost:18843",
       "i" : null,
@@ -61,11 +61,11 @@
       "ok" : true,
       "port" : 18843,
       "reason" : "accepted",
-      "remaining" : 34.990000000000002,
+      "remaining" : 42.512999999999998,
       "secFetchSite" : "same-origin",
       "signatureChecked" : true,
       "tokenBytes" : 242,
-      "tokenHash" : "1626c20a6878",
+      "tokenHash" : "5b17d14f3b5d",
       "tokenStatus" : "ok"
     },
     "userAgent" : "Mozilla\/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit\/605.1.15 (KHTML, like Gecko) Mobile\/15E148"
@@ -77,7 +77,7 @@
   ],
   "publisherStats" : {
     "cookieWrites" : 2,
-    "prepares" : 81,
+    "prepares" : 83,
     "providerCalls" : 2
   },
   "results" : [
@@ -86,7 +86,7 @@
       "expected" : 200,
       "name" : "fetch_same_host_accepted",
       "passed" : true,
-      "remaining" : 34.990000000000002,
+      "remaining" : 42.512999999999998,
       "tokenStatus" : "ok"
     },
     {
@@ -156,12 +156,12 @@
     {
       "actual" : 200,
       "body" : {
-        "age" : 10.983000000000001,
+        "age" : 3.0179999999999998,
         "alg" : "ES256",
         "bind" : null,
         "bindingStatus" : "no_session",
         "bound" : false,
-        "case" : "mx7uhdjzlnxq-frame-inner",
+        "case" : "mx98pjgl481b-frame-inner",
         "clientSkew" : null,
         "cookiePresent" : true,
         "host" : "localhost:18843",
@@ -171,11 +171,11 @@
         "ok" : true,
         "port" : 18843,
         "reason" : "accepted",
-        "remaining" : 34.017000000000003,
+        "remaining" : 41.981999999999999,
         "secFetchSite" : "same-origin",
         "signatureChecked" : true,
         "tokenBytes" : 242,
-        "tokenHash" : "1626c20a6878",
+        "tokenHash" : "5b17d14f3b5d",
         "tokenStatus" : "ok"
       },
       "expected" : 200,
@@ -271,10 +271,10 @@
     },
     {
       "actual" : 0,
-      "clockSkew" : 0.088999999999999996,
+      "clockSkew" : 0.035000000000000003,
       "expected" : 0,
       "expiredByServerClock" : 0,
-      "minRemainingDeviceClock" : 11.013999999999999,
+      "minRemainingDeviceClock" : 11.888,
       "name" : "page_requests_never_expired_token",
       "passed" : true
     },
@@ -282,11 +282,11 @@
       "actual" : 0,
       "expected" : 0,
       "expiredByServerClock" : 0,
-      "minRemainingDeviceClock" : 11.007,
+      "minRemainingDeviceClock" : 11.875,
       "missingCookie" : 0,
       "name" : "autonomous_requests_never_expired_token",
       "passed" : true,
-      "total" : 42
+      "total" : 44
     },
     {
       "actual" : true,
@@ -296,12 +296,12 @@
       "passed" : true
     },
     {
-      "accepted" : 42,
+      "accepted" : 44,
       "actual" : true,
       "expected" : true,
       "name" : "page_requests_all_accepted_with_per_request_preparation",
       "passed" : true,
-      "total" : 42
+      "total" : 44
     },
     {
       "actual" : true,
@@ -311,5 +311,8 @@
       "name" : "autonomous_gap_bounded_backstop",
       "passed" : true
     }
+  ],
+  "statuses" : [
+    "active"
   ]
 }

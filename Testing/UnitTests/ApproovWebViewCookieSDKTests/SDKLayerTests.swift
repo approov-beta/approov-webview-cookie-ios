@@ -33,10 +33,16 @@ final class SDKLayerTests: XCTestCase {
         for status in [ApproovTokenFetchStatus.noNetwork, .poorNetwork, .noApproovService, .mitmDetected] {
             XCTAssertTrue(isTransient(status), Approov.string(from: status))
         }
-        if case ApproovCookieError.attestationRejected? = ApproovWebViewCookie.customJWTError(for: .rejected) {} else { XCTFail("rejected") }
+        // A rejected Custom JWT fetch has no JWT. The SDK's ARC and rejection reasons go with the error.
+        if case ApproovCookieError.attestationRejected(let arc, let reasons)? = ApproovWebViewCookie.customJWTError(for: .rejected, arc: "ARC1", reasons: "root") {
+            XCTAssertEqual(arc, "ARC1"); XCTAssertEqual(reasons, "root")
+        } else { XCTFail("rejected") }
         for status in [ApproovTokenFetchStatus.badURL, .disabled, .unknownURL, .unprotectedURL, .notInitialized, .badPayload, .internalError] {
             XCTAssertFalse(isTransient(status), Approov.string(from: status))
-            XCTAssertNotNil(ApproovWebViewCookie.customJWTError(for: status))
+            // Any other status is reported with the SDK's name for it.
+            if case ApproovCookieError.fetchFailed(let name)? = ApproovWebViewCookie.customJWTError(for: status) {
+                XCTAssertEqual(name, Approov.string(from: status))
+            } else { XCTFail(Approov.string(from: status)) }
         }
     }
 

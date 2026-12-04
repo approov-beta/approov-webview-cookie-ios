@@ -1,0 +1,96 @@
+{
+  "approovFetchStatuses" : [
+
+  ],
+  "bindingStats" : {
+    "observerEvents" : 0,
+    "observerSilent" : false,
+    "sessionPolls" : 0
+  },
+  "mockTokensIssued" : 1,
+  "mode" : "mockRejected",
+  "observations" : {
+    "config" : {
+      "api" : "https:\/\/localhost:18843",
+      "binding" : "0",
+      "headerBinding" : false,
+      "hook" : "1",
+      "lifetime" : 20,
+      "loop" : 45,
+      "mode" : "mockRejected",
+      "universal" : "0"
+    },
+    "href" : "https:\/\/localhost:18843\/page",
+    "run" : "mx98iugvljcq",
+    "userAgent" : "Mozilla\/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit\/605.1.15 (KHTML, like Gecko) Mobile\/15E148"
+  },
+  "osVersion" : "27.0",
+  "platform" : "iOS",
+  "publisherLog" : [
+    "  1.829 Preparation failed: Approov attestation rejected, ARC harness-arc, reasons harness",
+    "initial prepare failed: Approov attestation rejected, ARC harness-arc, reasons harness",
+    "  3.848 Preparation failed: Approov attestation rejected, ARC harness-arc, reasons harness"
+  ],
+  "publisherStats" : {
+    "cookieWrites" : 1,
+    "prepares" : 17,
+    "providerCalls" : 3
+  },
+  "results" : [
+    {
+      "actual" : "401:token_missing",
+      "expected" : "401:token_missing",
+      "name" : "request_while_rejected_has_no_token",
+      "passed" : true
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "page_learns_rejected",
+      "passed" : true,
+      "seen" : [
+        "rejected"
+      ]
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "page_learns_active_when_attestation_passes",
+      "passed" : true,
+      "seen" : [
+        "rejected",
+        "rejected",
+        "active"
+      ]
+    },
+    {
+      "actual" : "active",
+      "expected" : "active",
+      "name" : "global_status_is_active",
+      "passed" : true
+    },
+    {
+      "actual" : true,
+      "expected" : true,
+      "name" : "request_after_recovery_accepted",
+      "passed" : true,
+      "reason" : "accepted",
+      "status" : 200
+    },
+    {
+      "actual" : [
+        "rejected",
+        "rejected",
+        "active"
+      ],
+      "arc" : "harness-arc",
+      "name" : "status_reported_per_attestation",
+      "passed" : true
+    }
+  ],
+  "statuses" : [
+    "rejected",
+    "rejected",
+    "active"
+  ]
+}

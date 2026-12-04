@@ -10,7 +10,7 @@
   "mockTokensIssued" : 13,
   "mode" : "mockBound",
   "observations" : {
-    "clientSkewSeconds" : 0,
+    "clientSkewSeconds" : 0.001,
     "config" : {
       "api" : "https:\/\/localhost:18843",
       "binding" : "1",
@@ -24,41 +24,41 @@
     "defaultRequestCredentials" : "same-origin",
     "href" : "https:\/\/localhost:18843\/page",
     "loop" : {
-      "autonomousAccepted" : 45,
+      "autonomousAccepted" : 44,
       "autonomousExpired" : 0,
       "autonomousExpiredServerClock" : 0,
-      "autonomousMinRemaining" : 4.6619999999999999,
+      "autonomousMinRemaining" : 4.9880000000000004,
       "autonomousMissingCookie" : 0,
-      "autonomousPattern" : "ooooooooooooooooooooooooooooooooooooooooooooo",
-      "autonomousTotal" : 45,
-      "clockSkewSeconds" : 0,
+      "autonomousPattern" : "oooooooooooooooooooooooooooooooooooooooooooo",
+      "autonomousTotal" : 44,
+      "clockSkewSeconds" : 0.001,
       "distinctTokens" : 3,
       "expectedRotations" : 2,
-      "hookedAccepted" : 45,
+      "hookedAccepted" : 44,
       "hookedExpired" : 0,
       "hookedExpiredServerClock" : 0,
-      "hookedMinRemaining" : 4.6769999999999996,
-      "hookedStatuses" : "200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200",
-      "hookedTotal" : 45,
-      "iterations" : 45
+      "hookedMinRemaining" : 5.0590000000000002,
+      "hookedStatuses" : "200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200200",
+      "hookedTotal" : 44,
+      "iterations" : 44
     },
     "quiet" : {
-      "acceptedAndBound" : 60,
+      "acceptedAndBound" : 59,
       "distinctTokens" : 2,
-      "loaded" : 60,
-      "minRemaining" : 4.0890000000000004,
-      "sent" : 60
+      "loaded" : 59,
+      "minRemaining" : 4.4779999999999998,
+      "sent" : 59
     },
-    "run" : "mx7v5ngbsni2",
-    "serverTime" : 1796321022.2243001,
+    "run" : "mx98karxhm8n",
+    "serverTime" : 1796404006.8294861,
     "tokenInfo" : {
-      "age" : 1.2270000000000001,
+      "age" : 0.83299999999999996,
       "alg" : "HS256",
       "bind" : null,
       "bindingStatus" : "no_session",
       "bound" : false,
-      "case" : "mx7v5ngbsni2-fetch_same_host",
-      "clientSkew" : 0.002,
+      "case" : "mx98karxhm8n-fetch_same_host",
+      "clientSkew" : 0.0030000000000000001,
       "cookiePresent" : true,
       "host" : "localhost:18843",
       "i" : null,
@@ -67,18 +67,18 @@
       "ok" : true,
       "port" : 18843,
       "reason" : "accepted",
-      "remaining" : 18.773,
+      "remaining" : 19.167000000000002,
       "secFetchSite" : "same-origin",
       "signatureChecked" : true,
       "tokenBytes" : 211,
-      "tokenHash" : "0955504f3c10",
+      "tokenHash" : "7d0a7a2c9ecc",
       "tokenStatus" : "ok"
     },
     "unhookedRebind" : {
       "images" : 24,
-      "ms" : 154,
+      "ms" : 309,
       "rejectedAfterRebind" : 0,
-      "rejectedBeforeRebind" : 1
+      "rejectedBeforeRebind" : 2
     },
     "userAgent" : "Mozilla\/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit\/605.1.15 (KHTML, like Gecko) Mobile\/15E148"
   },
@@ -89,7 +89,7 @@
   ],
   "publisherStats" : {
     "cookieWrites" : 13,
-    "prepares" : 145,
+    "prepares" : 144,
     "providerCalls" : 13
   },
   "results" : [
@@ -98,7 +98,7 @@
       "expected" : 200,
       "name" : "fetch_same_host_accepted",
       "passed" : true,
-      "remaining" : 18.773,
+      "remaining" : 19.167000000000002,
       "tokenStatus" : "ok"
     },
     {
@@ -168,12 +168,12 @@
     {
       "actual" : 200,
       "body" : {
-        "age" : 1.347,
+        "age" : 1.0229999999999999,
         "alg" : "HS256",
         "bind" : null,
         "bindingStatus" : "no_session",
         "bound" : false,
-        "case" : "mx7v5ngbsni2-frame-inner",
+        "case" : "mx98karxhm8n-frame-inner",
         "clientSkew" : null,
         "cookiePresent" : true,
         "host" : "localhost:18843",
@@ -183,11 +183,11 @@
         "ok" : true,
         "port" : 18843,
         "reason" : "accepted",
-        "remaining" : 18.652999999999999,
+        "remaining" : 18.977,
         "secFetchSite" : "same-origin",
         "signatureChecked" : true,
         "tokenBytes" : 211,
-        "tokenHash" : "0955504f3c10",
+        "tokenHash" : "7d0a7a2c9ecc",
         "tokenStatus" : "ok"
       },
       "expected" : 200,
@@ -356,11 +356,11 @@
       "actual" : true,
       "expected" : true,
       "images" : 24,
-      "ms" : 154,
+      "ms" : 309,
       "name" : "unhooked_traffic_bound_after_login_within_3s",
       "passed" : true,
       "rejectedAfterRebind" : 0,
-      "rejectedBeforeRebind" : 1
+      "rejectedBeforeRebind" : 2
     },
     {
       "actual" : "401:unbound",
@@ -402,10 +402,10 @@
     },
     {
       "actual" : 0,
-      "clockSkew" : 0,
+      "clockSkew" : 0.001,
       "expected" : 0,
       "expiredByServerClock" : 0,
-      "minRemainingDeviceClock" : 4.6769999999999996,
+      "minRemainingDeviceClock" : 5.0590000000000002,
       "name" : "page_requests_never_expired_token",
       "passed" : true
     },
@@ -413,11 +413,11 @@
       "actual" : 0,
       "expected" : 0,
       "expiredByServerClock" : 0,
-      "minRemainingDeviceClock" : 4.6619999999999999,
+      "minRemainingDeviceClock" : 4.9880000000000004,
       "missingCookie" : 0,
       "name" : "autonomous_requests_never_expired_token",
       "passed" : true,
-      "total" : 45
+      "total" : 44
     },
     {
       "actual" : true,
@@ -430,50 +430,50 @@
       "actual" : true,
       "expected" : true,
       "name" : "page_requests_stay_bound_across_token_rotation",
-      "ok" : 45,
+      "ok" : 44,
       "passed" : true
     },
     {
       "actual" : true,
       "expected" : true,
       "name" : "autonomous_requests_never_mismatch_the_session",
-      "ok" : 45,
+      "ok" : 44,
       "passed" : true
     },
     {
-      "acceptedAndBound" : 45,
+      "acceptedAndBound" : 44,
       "actual" : true,
       "expected" : true,
-      "loaded" : 45,
+      "loaded" : 44,
       "name" : "autonomous_requests_all_sent_accepted_and_bound",
       "passed" : true,
-      "sent" : 45
+      "sent" : 44
     },
     {
-      "acceptedAndBound" : 60,
+      "acceptedAndBound" : 59,
       "actual" : true,
       "distinctTokens" : 2,
       "expected" : true,
-      "loaded" : 60,
-      "minRemaining" : 4.0890000000000004,
+      "loaded" : 59,
+      "minRemaining" : 4.4779999999999998,
       "name" : "images_only_phase_all_accepted_across_a_renewal",
       "passed" : true,
-      "sent" : 60
+      "sent" : 59
     },
     {
       "actual" : true,
       "expected" : true,
-      "minRemaining" : 4.0890000000000004,
+      "minRemaining" : 4.4779999999999998,
       "name" : "images_only_phase_token_renewed_well_before_expiry",
       "passed" : true
     },
     {
-      "accepted" : 45,
+      "accepted" : 44,
       "actual" : true,
       "expected" : true,
       "name" : "page_requests_all_accepted_with_per_request_preparation",
       "passed" : true,
-      "total" : 45
+      "total" : 44
     },
     {
       "actual" : true,
@@ -495,5 +495,8 @@
       "passed" : true,
       "sessionPolls" : 0
     }
+  ],
+  "statuses" : [
+    "active"
   ]
 }

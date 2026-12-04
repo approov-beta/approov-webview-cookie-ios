@@ -84,7 +84,8 @@ final class RealJWTProvider {
 // MARK: - Harness
 
 /// Modes: mock (unbound), mockPersistent, mockFile, mockHTML, mockMulti, mockBound (cookie binding), mockBoundPersistent,
-/// mockHeader (Authorization binding), mockHeaderRace, and the real-SDK modes real, realBound, realHeader, realLong.
+/// mockHeader (Authorization binding), mockHeaderRace, mockRejected (attestation rejected, then passing), and the
+/// real-SDK modes real, realBound, realHeader, realLong.
 final class Harness: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
     var webView: WKWebView!
     var secondView: WKWebView?
@@ -95,6 +96,7 @@ final class Harness: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWit
     var bound: Bool { mode.contains("Bound") }       // bound to the session cookie "sess"
     var header: Bool { mode.contains("Header") }     // bound to the Authorization header
     var log: [String] = []; var finished = false
+    var statuses: [ApproovCookieStatus] = []
     let api = "https://localhost:18843"
 
     init(controller: UIViewController) {
@@ -103,7 +105,7 @@ final class Harness: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWit
         func arg(_ name: String) -> String? { args.firstIndex(of: name).flatMap { args.count > $0 + 1 ? args[$0 + 1] : nil } }
         mode = arg("--mode") ?? "mock"; lifetime = Double(arg("--lifetime") ?? "20") ?? 20; loop = Double(arg("--loop") ?? "45") ?? 45
         let isReal = mode.hasPrefix("real")
-        let provider: (String) throws -> String
+        var provider: (String) throws -> String
         if !isReal {
             let mock = MockJWTProvider(lifetime: lifetime)
             self.mock = mock
@@ -120,6 +122,17 @@ final class Harness: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWit
             provider = { _ in throw NSError(domain: "Harness", code: 2, userInfo: [NSLocalizedDescriptionKey: "real mode needs --approov-config"]) }
         }
 
+        if mode == "mockRejected" {
+            // A device whose first two attestations fail and the third passes (after retry waits of 2 s and 4 s). Counting
+            // fetches, not time, keeps the page's first request inside the rejection however long the page takes to load.
+            let passing = provider, lock = NSLock()
+            var fetches = 0
+            provider = { payload in
+                lock.lock(); fetches += 1; let fetch = fetches; lock.unlock()
+                if fetch <= 2 { throw ApproovCookieError.attestationRejected(arc: "harness-arc", reasons: "harness") }
+                return try passing(payload)
+            }
+        }
         var config = ApproovCookieConfiguration(protectedHosts: ["localhost"])
         if bound { config.binding = .cookie("sess") }
         if header { config.binding = .header("Authorization", pageOrigins: [api]) }
@@ -129,6 +142,11 @@ final class Harness: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWit
             let stamped = String(format: "%7.3f ", Date().timeIntervalSince(started)) + line
             DispatchQueue.main.async { self?.log.append(stamped) }
             print("[cookie] \(stamped)")
+        }
+        // As docs/how-it-works.md shows: tell the page each status, and each page that finishes loading the last one.
+        config.onStatus = { [weak self] status in
+            self?.statuses.append(status)
+            self?.webView?.evaluateJavaScript(status.pageScript)
         }
         let store: WKWebsiteDataStore = mode.contains("Persistent") ? .default() : .nonPersistent()
         publisher = ApproovCookiePublisher(dataStore: store, configuration: config, provider: provider)
@@ -222,11 +240,23 @@ final class Harness: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWit
             results.append(["name": "cookie_store_watched_by_observer_or_polling", "passed": noticed, "observerEvents": stats.observerEvents, "sessionPolls": stats.sessionPolls])
             result["results"] = results
         }
+        if mode == "mockRejected", var results = result["results"] as? [[String: Any]] {
+            // Two rejected attestations, each reported once whatever the number of requests, then active once.
+            let arc = statuses.first?.arc ?? "", names = statuses.map(\.name)
+            results.append(["name": "status_reported_per_attestation", "passed": names == ["rejected", "rejected", "active"] && arc == "harness-arc",
+                            "actual": names, "arc": arc])
+            result["results"] = results
+        }
+        result["statuses"] = statuses.map(\.name)
         result["approovFetchStatuses"] = real?.statuses.suffix(12).map { $0 } ?? []
         result["publisherLog"] = (log.filter { $0.contains("observer is silent") || $0.contains("renewal failed") } + log.suffix(40)).map { $0 }
         let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("result.json")
         try! JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys]).write(to: file)
         print("HARNESS_COMPLETE \(mode) \(file.path)")
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if webView === self.webView, let status = statuses.last { webView.evaluateJavaScript(status.pageScript) }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

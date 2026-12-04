@@ -293,7 +293,7 @@ final class ApproovCookiePublisherTests: XCTestCase {
         let p = makePublisher(provider: provider, clock: clock, store: store)
         try await p.prepare()
         clock.advance(275)
-        provider.failure = ApproovCookieError.attestationRejected
+        provider.failure = ApproovCookieError.attestationRejected(arc: "", reasons: "")
         for _ in 0..<2 {
             do { try await p.prepare(for: api); XCTFail("a rejected attestation fails the preparation") }
             catch ApproovCookieError.attestationRejected {}
@@ -337,6 +337,76 @@ final class ApproovCookiePublisherTests: XCTestCase {
         XCTAssertEqual(calls, 1, "a clock that is ahead must not cost an attestation per request")
         let published = await jwtCookie(in: store)
         XCTAssertNil(published)
+    }
+
+    // MARK: status
+
+    @MainActor func testARejectedDeviceGetsACallPerAttestationNotPerRequestThenActive() async throws {
+        var statuses: [ApproovCookieStatus] = []
+        var log: [String] = []
+        let (store, _) = liveStore()
+        let (provider, clock) = (TestProvider(), TestClock())
+        let p = makePublisher(provider: provider, clock: clock, store: store) {
+            $0.onStatus = { statuses.append($0) }
+            $0.log = { log.append($0) }
+        }
+        for round in 0..<3 {                                // each round waits out the retry delay: a new attestation
+            provider.failure = ApproovCookieError.attestationRejected(arc: "ARC\(round + 1)", reasons: "root")   // a new ARC each time
+            for _ in 0..<5 { do { try await p.prepare(for: api); XCTFail("rejected") } catch ApproovCookieError.attestationRejected {} }
+            clock.advance(31)
+            XCTAssertEqual(provider.calls, round + 1)
+        }
+        await mainQueueDrained()
+        XCTAssertEqual(statuses.map(\.kind), [.rejected, .rejected, .rejected], "one call per attestation, not per request")
+        XCTAssertEqual(statuses.map(\.arc), ["ARC1", "ARC2", "ARC3"])
+        XCTAssertEqual(statuses.first?.sdkStatus, "REJECTED")
+        XCTAssertEqual(statuses.first?.rejectionReasons, "root")
+        XCTAssertEqual(log.filter { $0.contains("attestation rejected") }.count, 3)
+        XCTAssertTrue(log.contains { $0.contains("ARC ARC1") && $0.contains("reasons root") }, "\(log)")
+
+        provider.failure = nil
+        try await p.prepare(for: api)                       // passes
+        try await p.prepare(for: api)
+        clock.advance(280)                                  // due for renewal
+        try await p.prepare(for: api)                       // a renewal that passes is not reported
+        await mainQueueDrained()
+        XCTAssertEqual(statuses.map(\.kind), [.rejected, .rejected, .rejected, .active])
+        XCTAssertEqual(provider.calls, 5)
+        let token = await jwtCookie(in: store)
+        XCTAssertNotNil(token, "the device that passes again gets the cookie")
+    }
+
+    @MainActor func testUnavailableAndFailedAreReportedPerAttestationWithTheSDKStatus() async throws {
+        var statuses: [ApproovCookieStatus] = []
+        let (store, _) = liveStore()
+        let (provider, clock) = (TestProvider(), TestClock())
+        let p = makePublisher(provider: provider, clock: clock, store: store) { $0.onStatus = { statuses.append($0) } }
+        for reason in ["NO_NETWORK", "POOR_NETWORK"] {
+            provider.failure = ApproovCookieError.transientFetch(reason)
+            do { try await p.prepare(for: api); XCTFail("no JWT") } catch {}
+            do { try await p.prepare(for: api); XCTFail("no JWT") } catch {}   // in the wait: no attestation, no call
+            clock.advance(31)
+        }
+        provider.failure = ApproovCookieError.fetchFailed("DISABLED")
+        do { try await p.prepare(for: api); XCTFail("no JWT") } catch {}
+        await mainQueueDrained()
+        XCTAssertEqual(statuses.map(\.kind), [.unavailable, .unavailable, .failed])
+        XCTAssertEqual(statuses.map(\.sdkStatus), ["NO_NETWORK", "POOR_NETWORK", "DISABLED"])
+        XCTAssertEqual(provider.calls, 3)
+    }
+
+    @MainActor func testClearForgetsTheStatusSoTheNextRejectionIsReportedAgain() async throws {
+        var statuses: [ApproovCookieStatus] = []
+        let (store, _) = liveStore()
+        let (provider, clock) = (TestProvider(), TestClock())
+        let p = makePublisher(provider: provider, clock: clock, store: store) { $0.onStatus = { statuses.append($0) } }
+        provider.failure = ApproovCookieError.attestationRejected(arc: "", reasons: "")
+        do { try await p.prepare(for: api) } catch {}
+        await p.clear()
+        clock.advance(31)
+        do { try await p.prepare(for: api) } catch {}
+        await mainQueueDrained()
+        XCTAssertEqual(statuses.map(\.kind), [.rejected, .rejected])
     }
 
     // MARK: clear
@@ -490,7 +560,7 @@ final class ApproovCookiePublisherTests: XCTestCase {
     @MainActor func testAfterAFailedFetchOnlyANewSessionIsTriedAtOnce() async throws {
         let (store, _) = liveStore()
         let (provider, clock) = (TestProvider(), TestClock())
-        provider.failure = ApproovCookieError.attestationRejected
+        provider.failure = ApproovCookieError.attestationRejected(arc: "", reasons: "")
         let p = makePublisher(binding: .cookie("sess"), provider: provider, clock: clock, store: store)
         do { try await p.prepare(for: api); XCTFail("failing") } catch {}
         for _ in 0..<4 { do { try await p.prepare(for: api); XCTFail("failing") } catch {} }
@@ -563,7 +633,7 @@ final class ApproovCookiePublisherTests: XCTestCase {
         let (store, _) = liveStore()
         let (provider, clock) = (TestProvider(), TestClock())
         let p = makePublisher(binding: .header("Authorization", pageOrigins: ["https://shop.example.com"]), provider: provider, clock: clock, store: store)
-        provider.failure = ApproovCookieError.attestationRejected
+        provider.failure = ApproovCookieError.attestationRejected(arc: "", reasons: "")
         do { try await p.prepare(for: api, headerBinding: "AAAAAAAAAAAAAAAAAAAA"); XCTFail("failing") } catch {}
         do { try await p.prepare(for: api, headerBinding: "AAAAAAAAAAAAAAAAAAAA"); XCTFail("failing") } catch {}
         do { try await p.prepare(for: api); XCTFail("a request without the header waits too") } catch {}

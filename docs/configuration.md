@@ -30,7 +30,8 @@ The publisher copies and checks the configuration when it is created. A configur
 | `sessionPollInterval` | 1 s | Cookie binding: how often the session cookie is read where WebKit's cookie-store observer is silent (at least 0.25 s). Unused while the observer works. |
 | `claims` | `[:]` | Extra Custom JWT claims, for example an audience. `bind` is the publisher's. |
 | `fallbackTokenLifetime` | 300 s | Used only when the JWT's `exp` cannot be read (an encrypted JWT). Must be positive and must not exceed the account's token lifetime. |
-| `log` | `nil` | Receives a line for each failed preparation, for each renewal that failed while the current JWT was kept, and once if the cookie-store observer is silent. |
+| `log` | `nil` | Receives a line for each failed attestation, for each renewal that failed while the current JWT was kept, and once if the cookie-store observer is silent. |
+| `onStatus` | `nil` | Called on the main thread after each attestation that leaves no valid JWT, and with `active` when one is in the cookie again. See [When attestation fails](how-it-works.md#when-attestation-fails). |
 
 ## Calls
 

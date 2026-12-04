@@ -75,6 +75,29 @@
 
   try {
     status('running ' + (cfg.mode || 'suite'));
+    if (cfg.mode === 'mockRejected') {
+      // A device that fails attestation, then passes. The native harness rejects the first Custom JWT fetches and runs
+      // the status's pageScript on each change and after each page load, as docs/how-it-works.md shows.
+      const seen = [];
+      window.addEventListener('approov:status', (e) => seen.push(e.detail && e.detail.status));
+      const until = async (wanted, ms) => {
+        const deadline = Date.now() + ms;
+        while (Date.now() < deadline && !seen.includes(wanted)) {
+          await echo(api + '/api/echo?case=' + cid('poll'));   // a page that keeps using its API
+          await sleep(500);
+        }
+        return seen.includes(wanted);
+      };
+      const first = await echo(api + '/api/echo?case=' + cid('while-rejected'));
+      check('request_while_rejected_has_no_token', first.status + ':' + ((first.body && first.body.reason) || ''), '401:token_missing');
+      check('page_learns_rejected', await until('rejected', 10000), true, { seen: seen.slice() });
+      check('page_learns_active_when_attestation_passes', await until('active', 40000), true, { seen: seen.slice() });
+      check('global_status_is_active', window.approovStatus, 'active');
+      const after = await echo(api + '/api/echo?case=' + cid('after-recovery'));
+      check('request_after_recovery_accepted', after.status === 200 && accepted(after.body), true, { status: after.status, reason: after.body && after.body.reason });
+      reportNative({ results, observations: obs });
+      return;
+    }
     if (cfg.mode === 'mockHeaderRace') {
       // Measures requests with two Authorization values in flight at once. Each scenario reports how many requests
       // failed and how many Custom JWTs the publisher fetched for it.

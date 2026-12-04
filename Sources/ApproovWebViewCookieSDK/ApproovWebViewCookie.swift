@@ -25,11 +25,9 @@ import Approov
 public enum ApproovWebViewCookie {
     public enum SDKError: Error, CustomStringConvertible {
         case initialization(String)
-        case fetch(String)
         public var description: String {
             switch self {
             case .initialization(let message): return "Approov initialization failed: \(message)"
-            case .fetch(let status): return "Approov Custom JWT fetch failed: \(status)"
             }
         }
     }
@@ -68,14 +66,14 @@ public enum ApproovWebViewCookie {
     @_spi(ApproovInternal) public static func sdkJWTProvider() -> (String) throws -> String {
         return { payload in
             let result = Approov.fetchCustomJWTAndWait(payload)
-            if let error = customJWTError(for: result.status) { throw error }
+            if let error = customJWTError(for: result.status, arc: result.arc, reasons: result.rejectionReasons) { throw error }
             return result.token
         }
     }
 
     /// How a failed fetch is reported, or nil for success. The publisher keeps a JWT that is still valid through a
     /// `transientFetch` error and deletes it for anything else.
-    static func customJWTError(for status: ApproovTokenFetchStatus) -> Error? {
+    static func customJWTError(for status: ApproovTokenFetchStatus, arc: String = "", reasons: String = "") -> Error? {
         switch status {
         case .success:
             return nil
@@ -83,10 +81,11 @@ public enum ApproovWebViewCookie {
         // that as temporary too.
         case .noNetwork, .poorNetwork, .noApproovService, .mitmDetected:
             return ApproovCookieError.transientFetch(Approov.string(from: status))
+        // A Custom JWT fetch that fails attestation returns no JWT, unlike an Approov token fetch.
         case .rejected:
-            return ApproovCookieError.attestationRejected
+            return ApproovCookieError.attestationRejected(arc: arc, reasons: reasons)
         default:
-            return SDKError.fetch(Approov.string(from: status))
+            return ApproovCookieError.fetchFailed(Approov.string(from: status))
         }
     }
 

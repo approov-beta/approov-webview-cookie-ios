@@ -21,7 +21,7 @@
       "universal" : "0"
     },
     "href" : "https:\/\/localhost:18843\/page",
-    "run" : "mx7v8zu9wzfk",
+    "run" : "mx98m34dpwyd",
     "userAgent" : "Mozilla\/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit\/605.1.15 (KHTML, like Gecko) Mobile\/15E148"
   },
   "osVersion" : "27.0",
@@ -155,5 +155,8 @@
       "reason" : "accepted",
       "status" : 200
     }
+  ],
+  "statuses" : [
+    "active"
   ]
 }

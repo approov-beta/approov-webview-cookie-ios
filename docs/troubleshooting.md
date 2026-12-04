@@ -18,6 +18,7 @@
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
+| Every protected request gets `401` without a JWT, and the status is rejected | The device failed attestation. On a simulator: no development key | Pass the development key in debug builds with `initialize(config:developmentKey:)`. On a device, log the ARC and rejection reasons from the status. See [When attestation fails](how-it-works.md#when-attestation-fails). |
 | Every protected request is rejected | Custom JWTs are not enabled, or the backend reads the token from a header only, or it holds the wrong key | Follow [Backend setup](backend-setup.md): enable Custom JWTs, read the `__Host-Approov-Token` cookie, use the key from `approov keyset -getJWKS`. |
 | Every Custom JWT fetch fails with `disabled` | Custom JWTs are not enabled for the account | `approov customjwt -setEnabled`. |
 | The WebView's JWT is also accepted by the native API | No dedicated Custom JWT key set, so both are signed with the account secret | Run the `approov keyset` steps in [Backend setup](backend-setup.md#1-approov-account). |

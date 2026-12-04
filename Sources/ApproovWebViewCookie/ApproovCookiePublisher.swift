@@ -39,8 +39,14 @@ public struct ApproovCookieConfiguration {
     public var sessionPollInterval: TimeInterval = 1
     /// Extra claims for the JWT payload, for example an audience. The publisher owns the `bind` claim.
     public var claims: [String: String] = [:]
-    /// Receives a line for each failed preparation, and for each renewal that failed while the current JWT was kept.
+    /// Receives a line for each failed attestation, for each renewal that failed while the current JWT was kept, and once
+    /// if the cookie-store observer is silent. Requests in the wait after a failure attest nothing and log nothing.
     public var log: ((String) -> Void)?
+    /// Called on the main thread after each attestation that leaves no valid JWT (with that attestation's SDK status, ARC
+    /// and rejection reasons), and with `active` when a JWT is in the cookie again. Not called for requests in the wait
+    /// after a failure (2 s to 30 s): they attest nothing. A device that keeps failing gets a call per attestation, so
+    /// make what you do with `rejected` safe to repeat. See `ApproovCookieStatus`.
+    public var onStatus: ((ApproovCookieStatus) -> Void)?
 
     public init(protectedHosts: [String], binding: SessionBinding? = nil) {
         self.protectedHosts = protectedHosts
@@ -48,14 +54,74 @@ public struct ApproovCookieConfiguration {
     }
 }
 
-public enum ApproovCookieError: Error {
+public enum ApproovCookieError: Error, CustomStringConvertible {
     /// The Approov service could not be reached: no network, a poor network, the service unavailable, or a MITM
     /// detected on the way. A JWT that is still valid is kept.
     case transientFetch(String)
-    /// The attestation was rejected. The JWT and its cookies are deleted.
-    case attestationRejected
+    /// The attestation was rejected and the SDK returned no JWT. The JWT and its cookies are deleted. `arc` and `reasons`
+    /// are the SDK's Attestation Response Code and rejection reasons (empty unless enabled for the account).
+    case attestationRejected(arc: String, reasons: String)
+    /// Any other SDK status, such as `DISABLED` (Custom JWTs not enabled for the account) or `BAD_PAYLOAD`.
+    case fetchFailed(String)
     /// No JWT could be published: none arrived, it was already expiring, the session kept changing, or `clear()` ran.
     case publication(String)
+
+    public var description: String {
+        switch self {
+        case .transientFetch(let reason): return "Approov service not reachable: \(reason)"
+        case .attestationRejected(let arc, let reasons):
+            return "Approov attestation rejected" + (arc.isEmpty ? "" : ", ARC \(arc)") + (reasons.isEmpty ? "" : ", reasons \(reasons)")
+        case .fetchFailed(let status): return "Approov Custom JWT fetch failed: \(status)"
+        case .publication(let message): return message
+        }
+    }
+}
+
+/// What an attestation achieved, as `ApproovCookieConfiguration.onStatus` reports it.
+///
+/// A Custom JWT is not like an Approov token: when attestation fails, the SDK returns no JWT at all. Requests then go
+/// out without the cookie and the backend rejects them. Use `rejected` to show your own page, natively or in the page
+/// (see "When attestation fails" in docs/how-it-works.md). The publisher keeps trying, 2 s to 30 s apart, and reports
+/// `active` when an attestation passes again.
+public struct ApproovCookieStatus: Equatable {
+    public enum Kind: String {
+        /// A valid Custom JWT is in the cookie.
+        case active
+        /// The Approov service could not be reached (no network, a poor network, the service unavailable, a MITM
+        /// detected) and there is no valid JWT left.
+        case unavailable
+        /// Attestation failed. See `arc` and `rejectionReasons`.
+        case rejected
+        /// Any other failure, usually in the integration: Custom JWTs not enabled for the account, a bad payload, or a
+        /// device clock far ahead of the issuer.
+        case failed
+    }
+
+    public let kind: Kind
+    /// The SDK's status for the attestation, such as `REJECTED`, `NO_NETWORK` or `DISABLED`. Empty for `active` and for
+    /// failures that did not come from the SDK.
+    public let sdkStatus: String
+    /// `rejected`: the attestation's Attestation Response Code. Every attestation has a new one. Empty unless enabled
+    /// for the account. Log it for support. Do not show it to the user.
+    public let arc: String
+    /// `rejected`: the SDK's comma-separated rejection reasons, empty unless enabled for the account. Same advice.
+    public let rejectionReasons: String
+    /// What went wrong, for your log. Empty for `active`.
+    public let detail: String
+
+    public init(kind: Kind, sdkStatus: String = "", arc: String = "", rejectionReasons: String = "", detail: String = "") {
+        self.kind = kind; self.sdkStatus = sdkStatus; self.arc = arc; self.rejectionReasons = rejectionReasons; self.detail = detail
+    }
+
+    /// `active`, `unavailable`, `rejected` or `failed`.
+    public var name: String { kind.rawValue }
+
+    /// JavaScript that tells a page this status: it sets `window.approovStatus` to `name` and fires an `approov:status`
+    /// event with `detail.status`. The publisher never runs it. If your page should know, run it with
+    /// `evaluateJavaScript` when you get a status and when a page finishes loading. It carries no ARC or reasons.
+    public var pageScript: String {
+        "window.approovStatus='\(name)';window.dispatchEvent(new CustomEvent('approov:status',{detail:{status:'\(name)'}}));"
+    }
 }
 
 /// Keeps an Approov Custom JWT in a WKWebView cookie store, so that the WebView sends it with every request to the
@@ -100,6 +166,7 @@ public final class ApproovCookiePublisher: NSObject {
     private var preparing = false
     private var lastTarget: URL?            // the last request prepared: preparations without a URL bind for it
     private var observerUntested = false    // cookie binding: write once after observing begins, to test the observer
+    private var reportedStatus: String?     // the key of the last status reported, see report(_:attested:)
     private var counters = (prepares: 0, providerCalls: 0, cookieWrites: 0, observerEvents: 0, sessionPolls: 0)
 
     // Main thread only.
@@ -206,7 +273,7 @@ public final class ApproovCookiePublisher: NSObject {
     /// Forgets the JWT and deletes its cookies, for a logout or an account switch. A preparation that is running is
     /// discarded. With session binding this is not needed: the publisher follows the session.
     @MainActor public func clear() async {
-        locked { generation += 1; current = nil }
+        locked { generation += 1; current = nil; reportedStatus = nil }
         let store = dataStore.httpCookieStore
         for cookie in await store.allCookies() where isJWTCookie(cookie) { await store.deleteCookie(cookie) }
     }
@@ -248,8 +315,9 @@ public final class ApproovCookiePublisher: NSObject {
                 }
             }
             for group in groups {
+                let calls = locked { counters.providerCalls }
                 let result = Result { try prepareNow(for: group.url, headerBinding: group.headerBinding) }
-                if case .failure(let error) = result { configuration.log?("Preparation failed: \(error)") }
+                report(result, attested: locked { counters.providerCalls } != calls)
                 scheduleRenewal()
                 if case .success = result, let binding = group.headerBinding {
                     // Granted before the next group runs, so that a preparation for another value waits for these.
@@ -303,7 +371,7 @@ public final class ApproovCookiePublisher: NSObject {
             try deleteCookies(generation: gen)
         }
         try deleteCookies(generation: gen)
-        throw ApproovCookieError.publication("the session cookie changed during three preparations in a row")
+        throw Self.sessionChurn
     }
 
     /// The JWT for `binding`, fetched when there is none or it is due for renewal.
@@ -400,6 +468,54 @@ public final class ApproovCookiePublisher: NSObject {
     static func retryDelay(after previous: TimeInterval) -> TimeInterval { min(30, max(2, previous * 2)) }
 
     static let cleared = ApproovCookieError.publication("the publisher was cleared")
+    static let sessionChurn = ApproovCookieError.publication("the session cookie changed during three preparations in a row")
+
+    /// Logs a failed attestation and calls `onStatus` with its result. A preparation that attested nothing (a request in
+    /// the wait after a failure) reports only a status that is new, so a device that fails attestation gets one call and
+    /// one log line per attestation, not per request. `active` is reported when the last status was something else.
+    private func report(_ result: Result<Void, Error>, attested: Bool) {
+        let status: ApproovCookieStatus
+        switch result {
+        case .success:
+            status = ApproovCookieStatus(kind: .active)
+        case .failure(let error):
+            guard let failed = Self.status(for: error) else {
+                configuration.log?("Preparation failed: \(error)")     // discarded by clear(), or the session kept changing
+                return
+            }
+            status = failed
+        }
+        let key = Self.key(of: status)
+        let report: Bool = locked {
+            defer { reportedStatus = key }
+            return reportedStatus != key || (attested && status.kind != .active)
+        }
+        guard report else { return }
+        if case .failure(let error) = result { configuration.log?("Preparation failed: \(error)") }
+        if let onStatus = configuration.onStatus { DispatchQueue.main.async { onStatus(status) } }
+    }
+
+    /// The status a failed preparation reports, or nil when it does not change the status.
+    static func status(for error: Error) -> ApproovCookieStatus? {
+        switch error {
+        case ApproovCookieError.attestationRejected(let arc, let reasons):
+            return ApproovCookieStatus(kind: .rejected, sdkStatus: "REJECTED", arc: arc, rejectionReasons: reasons, detail: String(describing: error))
+        case ApproovCookieError.transientFetch(let reason):
+            return ApproovCookieStatus(kind: .unavailable, sdkStatus: reason, detail: String(describing: error))
+        case ApproovCookieError.fetchFailed(let sdkStatus):
+            return ApproovCookieStatus(kind: .failed, sdkStatus: sdkStatus, detail: String(describing: error))
+        case ApproovCookieError.publication(let message) where message == cleared.description || message == sessionChurn.description:
+            return nil
+        default:
+            return ApproovCookieStatus(kind: .failed, detail: String(describing: error))
+        }
+    }
+
+    /// Statuses with the same key are the same for the app when nothing was attested: an unavailable service whatever
+    /// the network reason, a rejection whatever its ARC.
+    static func key(of status: ApproovCookieStatus) -> String {
+        status.kind == .failed ? "failed \(status.sdkStatus) \(status.detail)" : status.kind.rawValue
+    }
 
     // MARK: cookies
 

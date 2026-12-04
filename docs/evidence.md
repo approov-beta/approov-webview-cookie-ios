@@ -8,11 +8,12 @@ What has been verified with the 1.0 code: simulator runs against a local HTTPS A
 
 | Area | Result |
 | --- | --- |
-| Unit tests | 60 of 60 |
+| Unit tests | 64 of 64 |
 | Test backend rules (cookie and header binding) | 28 of 28 |
 | Test backend ES256 verification | 9 of 9 |
 | WebView harness, mock provider | 9 modes on iOS 18.6, 26.2 and 27.0: 253 of 253 checks on each |
 | WebView harness, real Approov SDK | 4 modes on iOS 27.0 and 3 on iOS 18.6: 205 checks, all passed |
+| Attestation rejected | `mockRejected` 6 of 6 on iOS 27.0 and 18.6. Real SDK without a development key: one `onStatus` call per attestation, none per request (below) |
 | Cookie-binding WAF rule on a live Cloudflare zone | 30 of 30 cases (the same file as Android) |
 | Header-binding WAF rule on a live Cloudflare zone | 19 of 19 cases (the same file as Android) |
 
@@ -76,6 +77,21 @@ An Approov test account, SDK 3.5.3, Custom JWTs signed with the account's ES256 
 `realBound` runs the cookie suite without the two checks that count mock fetches. On iOS 18.6 it followed the session cookie by polling (the observer of the non-persistent store was silent), on iOS 27.0 through the observer. After a login followed only by images, the first bound image left 0.61 s after the login response on both.
 
 In `realLong` the publisher renewed the JWT about every 34 s. The least lifetime a request left with was 11.0 s. Every fetch succeeded.
+
+## Attestation rejected (4 December 2026)
+
+The harness mode `mockRejected` rejects the first two Custom JWT fetches and passes the third. The page keeps calling its API meanwhile. The harness app runs `status.pageScript` from `onStatus` and after each page load, as [How it works](how-it-works.md#when-attestation-fails) shows.
+
+| Runtime | Checks | `onStatus` calls |
+| --- | --- | --- |
+| iOS 27.0 | ✅ 6 of 6 | `rejected`, `rejected`, `active` |
+| iOS 18.6 | ✅ 6 of 6 | `rejected`, `rejected`, `active` |
+
+The page got `401 token_missing` while rejected, learned `rejected` and then `active` through the `approov:status` event, and its next request was accepted.
+
+With the real SDK and no development key, the simulator fails attestation. In one `real` run on iOS 27.0 the page made 87 requests and the publisher attested 6 times, 2 s to 30 s apart. `onStatus` got 6 `rejected` calls, each with its own ARC, and none for the requests in between. With the development key, `real` passed 27 of 27 on the same build, and `mock`, `mockBound` and `mockHeader` passed again on iOS 27.0 (27, 50 and 14 checks).
+
+A page that calls the page-script handler itself during a rejection gets only `not prepared` (unit test), never the ARC or reasons.
 
 ## Cloudflare
 

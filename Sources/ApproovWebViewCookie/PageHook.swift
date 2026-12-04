@@ -67,7 +67,9 @@ extension ApproovCookiePublisher: WKScriptMessageHandlerWithReply {
         let hold = headerBinding == nil ? nil : UUID().uuidString
         prepare(for: url, headerBinding: headerBinding, hold: hold) { result in
             DispatchQueue.main.async {
-                if case .failure(let error) = result { replyHandler(nil, String(describing: error)); return }
+                // Any script of the page can call this handler and read the reply, so it never carries the error: a rejected
+                // attestation's ARC and reasons stay native (onStatus, log).
+                if case .failure = result { replyHandler(nil, "not prepared"); return }
                 replyHandler(hold.map { ["hold": $0] } ?? true, nil)
             }
         }

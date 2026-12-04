@@ -86,6 +86,53 @@ Approov Custom JWTs carry `iat` and `exp`. The publisher counts the lifetime, `e
 
 Without that wait, a device that fails attestation would attest again for every request.
 
+## When attestation fails
+
+A Custom JWT is not like an Approov token here. When a device fails attestation, an Approov token fetch still returns a token, and only your backend can tell that it is invalid. A Custom JWT fetch returns `REJECTED` and no JWT. So:
+
+- **Requests go out without the cookie.** Your backend answers them as it answers any request without a valid JWT, for example with `401`. The page cannot tell this from an expired session or a network problem.
+- **Navigations still load.** A navigation to a protected host shows whatever your backend returns for a request without the cookie.
+- **The device knows.** The result is visible on the device, not only on your server. Show a generic message. Keep the ARC and the rejection reasons out of the page.
+- **The publisher keeps trying**, 2 s to 30 s apart, and writes the cookie again when an attestation passes. Requests in that wait attest nothing: they go out without the cookie and are not reported again.
+
+Set `onStatus` to act on it. The publisher calls it on the main thread after each attestation that leaves no valid JWT, and with `active` when a JWT is in the cookie again. A renewal that passes is not reported. Each failed attestation has its own ARC, so a device that keeps failing gets a call every 2 s to 30 s: make what you do with `rejected` safe to repeat.
+
+| `status.kind` | Meaning |
+| --- | --- |
+| `.active` | A valid JWT is in the cookie. |
+| `.unavailable` | The Approov service cannot be reached and no valid JWT is left. `sdkStatus` says why: `NO_NETWORK`, `POOR_NETWORK`, `NO_APPROOV_SERVICE` or `MITM_DETECTED`. |
+| `.rejected` | Attestation failed (`sdkStatus` `REJECTED`). `arc` and `rejectionReasons` are this attestation's, empty unless rejection reasons are enabled for the account. |
+| `.failed` | Anything else, usually in the integration. `sdkStatus` names the SDK status, such as `DISABLED` (Custom JWTs not enabled) or `BAD_PAYLOAD`. It is empty when the failure did not come from the SDK, such as a device clock far ahead. |
+
+Show your own native screen, or tell the page. `status.pageScript` is JavaScript that sets `window.approovStatus` and fires an `approov:status` event. It carries only the status name. The publisher never runs it. Run it with each status, and again when a page finishes loading, so that a page loaded later knows too:
+
+```swift
+var lastStatus: ApproovCookieStatus?
+
+configuration.onStatus = { [weak self] status in
+    if status.kind == .rejected { supportLog("Approov rejected: \(status.arc) \(status.rejectionReasons)") }
+    self?.lastStatus = status
+    self?.webView?.evaluateJavaScript(status.pageScript)
+}
+
+// In your navigation delegate (ApproovCookieNavigationDelegate forwards it)
+func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    if let lastStatus { webView.evaluateJavaScript(lastStatus.pageScript) }
+}
+```
+
+In the page:
+
+```js
+const onApproovStatus = (status) => { if (status === 'rejected') showDeviceCheckFailed(); };
+window.addEventListener('approov:status', (event) => onApproovStatus(event.detail.status));
+if (window.approovStatus) onApproovStatus(window.approovStatus);
+```
+
+Before the first load you can also decide natively: on a rejected device, `try await publisher.prepare()` throws `ApproovCookieError.attestationRejected`.
+
+On a simulator, attestation fails unless the app passes a development key (`initialize(config:developmentKey:)`). The harness mode `mockRejected` runs this whole sequence: two rejected attestations, the page told, then active again.
+
 ## What the script does not hold
 
 | Request | What happens |

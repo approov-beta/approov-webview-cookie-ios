@@ -12,8 +12,9 @@ Thanks for helping improve the library.
 
 ## Checks to run before a pull request
 
+Run the unit tests with the three commands in [Testing/README.md](Testing/README.md#unit-tests). A plain `xcodebuild test` fails the SDK-layer tests: the simulator only loads the Approov framework with an ad-hoc signature. Then:
+
 ```sh
-xcodebuild test -scheme ApproovWebViewCookie -destination "platform=iOS Simulator,name=iPhone 17"   # any installed simulator
 python3 Testing/Harness/backend/test_session_binding.py
 python3 Testing/Harness/backend/test_signature.py
 ```

@@ -112,3 +112,8 @@ extension ApproovCookiePublisher {
 }
 
 let api = URL(string: "https://api.example.com/v1/orders")!
+
+/// Returns after everything already queued on the main queue has run, such as `onStatusChange` calls.
+func mainQueueDrained() async {
+    await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in DispatchQueue.main.async { c.resume() } }
+}

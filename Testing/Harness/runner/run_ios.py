@@ -38,7 +38,7 @@ results.mkdir(parents=True, exist_ok=True)
 flags = sys.argv[1:]
 args = [a for i, a in enumerate(flags) if not a.startswith('--') and (i == 0 or not flags[i - 1].startswith('--'))]
 version = args[0] if args else '27.0'
-modes = args[1:] or ['mock', 'mockPersistent', 'mockFile', 'mockHTML', 'mockMulti', 'mockBound', 'mockBoundPersistent', 'mockHeader', 'mockHeaderRace']
+modes = args[1:] or ['mock', 'mockPersistent', 'mockFile', 'mockHTML', 'mockMulti', 'mockBound', 'mockBoundPersistent', 'mockHeader', 'mockHeaderRace', 'mockRejected']
 lifetime = flags[flags.index('--lifetime') + 1] if '--lifetime' in flags else '20'
 loop = flags[flags.index('--loop') + 1] if '--loop' in flags else '45'
 runtime = 'com.apple.CoreSimulator.SimRuntime.iOS-' + version.replace('.', '-')

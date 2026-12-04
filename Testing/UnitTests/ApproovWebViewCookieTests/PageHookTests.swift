@@ -279,6 +279,25 @@ import WebKit
 
     // MARK: with the publisher
 
+    /// A page can call the handler itself, so a failed preparation answers without the error. The ARC and rejection
+    /// reasons of a rejected attestation never reach page script.
+    func testAFailedPreparationTellsThePageNothingButThatItFailed() async throws {
+        let (store, _) = liveStore()
+        let provider = TestProvider()
+        provider.failure = ApproovCookieError.attestationRejected(arc: "SECRET-ARC", reasons: "root")
+        let publisher = makePublisher(provider: provider, store: store)
+        let shop = await page(at: origin) { configuration in
+            configuration.websiteDataStore = store
+            publisher.installHook(in: configuration.userContentController)
+        }
+        let answer = try await shop.callAsyncJavaScript("""
+            try { await window.webkit.messageHandlers.approovCookiePrepare.postMessage({ url: 'https://api.example.com/' }); return 'prepared'; }
+            catch (error) { return String(error.message || error); }
+            """, arguments: [:], in: nil, contentWorld: .page)
+        XCTAssertEqual(answer as? String, "not prepared")
+        XCTAssertEqual(provider.calls, 1)
+    }
+
     /// From the page's fetch to the JWT in the store: the publisher binds the JWT to the header the page sends, and
     /// only for pages of the allowed origins.
     func testThePublisherBindsTheJWTToTheHeaderThePageSends() async throws {

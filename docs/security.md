@@ -22,6 +22,7 @@
 - **The JWT is signed with its own key set**, so a JWT taken from the WebView is rejected by the native API. This needs the `approov keyset` steps in [Backend setup](backend-setup.md#1-approov-account).
 - **Binding narrows reuse** of a copied JWT to the session it was issued for. It does not stop someone who can read the connection and so holds the session too, and it does not cover requests made before a session exists, such as the login request itself.
 - **Header binding trusts the page script for the header value.** Only pages served from the `pageOrigins` you list can bind, over HTTPS. Script running in such a page can bind the JWT to a value of its choice, but it can already send requests with the app's JWT anyway.
+- **A rejected device knows it was rejected.** A Custom JWT fetch tells the device that attestation failed. An Approov token fetch does not. Show a generic message. The page script from the status carries only the status name: keep the ARC and rejection reasons in your support logs.
 - **No TLS pinning, no secret insertion, no request signing.** Keep pinning and secrets on native transports.
 - **`SameSite=Strict` by default.** The cookie is never sent from cross-site contexts.
 

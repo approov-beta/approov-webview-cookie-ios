@@ -18,20 +18,21 @@ Testing/
 
 | Test | What it proves | Time | Needs |
 | --- | --- | --- | --- |
-| [Unit tests](#unit-tests) | Publisher, page script and binding logic | ~3 min | Xcode |
+| [Unit tests](#unit-tests) | Publisher, page script and binding logic | ~5 min | Xcode |
 | [Backend tests](#backend-tests) | The harness API applies the same rules as the WAF | seconds | Python 3 + `cryptography` |
 | [WebView harness](#webview-harness) | A real WKWebView sends acceptable tokens in every situation | minutes per mode | Xcode, XcodeGen, Python 3 |
 
 ## Unit tests
 
 ```sh
-xcodebuild build-for-testing -scheme ApproovWebViewCookie -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath build
+SIM="iPhone 17e"   # any installed iPhone simulator: xcrun simctl list devices available
+xcodebuild build-for-testing -scheme ApproovWebViewCookie -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build
 # The SDK-layer tests load the Approov framework, which a simulator only accepts with an ad-hoc signature.
 codesign --force --sign - build/Build/Products/Debug-iphonesimulator/Approov.framework
-xcodebuild test-without-building -scheme ApproovWebViewCookie -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath build
+xcodebuild test-without-building -scheme ApproovWebViewCookie -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build
 ```
 
-Use any installed simulator. The page-script tests run the script in a real WKWebView. WebKit's cookie store can pause for seconds in the test process, so the tests count cookie writes and provider calls and never assert how long something took. The first test can take a minute or two while WebKit starts.
+With only a simulator name, xcodebuild looks on the newest runtime: pick a name that exists there, or add `,OS=<version>`. The page-script tests run the script in a real WKWebView. WebKit's cookie store can pause for seconds in the test process, so the tests count cookie writes and provider calls and never assert how long something took. The first test can take a minute or two while WebKit starts.
 
 ## Live check of the WAF rules
 
@@ -123,6 +124,7 @@ APPROOV_CONFIG=... APPROOV_DEV_KEY=... APPROOV_TOKEN_LIFETIME=45 \
 | `mockBoundPersistent` | The same on the default store |
 | `mockHeader` | Custom JWT bound to the `Authorization` header the page sends |
 | `mockHeaderRace` | Requests with two `Authorization` values in flight at once: failed requests and JWT fetches per scenario |
+| `mockRejected` | The first two attestations rejected, the third passing: the status calls, what the page is told, and the recovery |
 | `real`, `realBound`, `realHeader`, `realLong` | Custom JWTs from the Approov SDK; `realLong` runs 330 s and crosses real expiries |
 
 ### What the checks cover
@@ -133,6 +135,7 @@ APPROOV_CONFIG=... APPROOV_DEV_KEY=... APPROOV_TOKEN_LIFETIME=45 \
 | **Bound** | +23: requests before login, right after login and in a burst, a session change mid-traffic, logout, relative URLs after a session change, a login followed only by images, a session value too short to bind, rotations, an images-only phase longer than a token lives, and a ceiling on Custom JWT fetches. Results record `bindingStats` (observer silent or not, polls run). |
 | **Header** | 14: the same 10 as Android (a JWT before any header, binding, reuse, rotation, XHR, a preflighted cross-origin call, a value too short, a request without the header), plus a `Request` object, a synchronous XHR that cannot be rebound, and a frame from another origin that cannot rebind. |
 | **Header race** | 4 scenarios, each with no failed request: rotation, alternation, rotation across origins, alternation one at a time. |
+| **Rejected** | 6: a request without the cookie gets `401 token_missing`, the page learns `rejected` and then `active` through `pageScript`, `window.approovStatus` ends `active`, a request after the recovery is accepted, and the app got one call per attestation: rejected, rejected, active. |
 
 A refused request names the reason in its 401 body and in its record (`token_*` or `binding_*`).
 
